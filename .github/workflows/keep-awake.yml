@@ -2,9 +2,10 @@
 # minutes and then shows Render's "SERVICE WAKING UP" page to visitors, and
 # serves "Disallow: /" in robots.txt to Google).
 #
-# GitHub's scheduler can start runs late, so each run keeps pinging every
-# 5 minutes for ~60 minutes, and a new run starts every 20 minutes and
-# replaces the old one. Coverage stays continuous even if a schedule slips.
+# GitHub ignores the 20-minute schedule on free repos and in practice starts
+# a run only every 6-9 hours, so each run keeps pinging every 5 minutes for
+# ~6 hours (the job limit) and a newer run replaces the old one. Short gaps
+# can remain when GitHub starts a run late.
 name: Keep site awake
 
 on:
@@ -19,12 +20,12 @@ concurrency:
 jobs:
   ping:
     runs-on: ubuntu-latest
-    timeout-minutes: 70
+    timeout-minutes: 355
     steps:
-      - name: Ping every 5 minutes for an hour
+      - name: Ping every 5 minutes for ~6 hours
         run: |
-          for i in $(seq 1 13); do
+          for i in $(seq 1 70); do
             code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 90 https://vaishnavimobilepoint.in/api/health || echo "000")
             echo "$(date -u +%H:%M:%S) /api/health -> $code"
-            if [ "$i" -lt 13 ]; then sleep 300; fi
+            if [ "$i" -lt 70 ]; then sleep 300; fi
           done
